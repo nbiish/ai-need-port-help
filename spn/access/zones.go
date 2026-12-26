@@ -46,6 +46,12 @@ func InitializeZones() error {
 		return initializeTestZone()
 	}
 
+	// In self-hosted network mode, only register the custom zone. This makes
+	// the network fully private: tokens of the Safing zones are not accepted.
+	if SelfHostedMode() {
+		return initializeSelfHostedZone()
+	}
+
 	// Special client zone config.
 	var requestSignalHandler func(token.Handler)
 	if conf.Integrated() {

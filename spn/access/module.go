@@ -59,6 +59,11 @@ var (
 )
 
 func prep() error {
+	// Register config options of the self-hosted network mode.
+	if err := registerSelfHostedConfig(); err != nil {
+		return err
+	}
+
 	// Register API handlers.
 	if conf.Integrated() {
 		err := registerAPIEndpoints()
@@ -71,6 +76,20 @@ func prep() error {
 }
 
 func start() error {
+	// Apply the self-hosted network mode configuration. This must happen
+	// before the zones are initialized, as it switches the zone setup.
+	if err := applySelfHostedConfig(); err != nil {
+		return err
+	}
+
+	// Override the account server URL, if configured. Not relevant in
+	// self-hosted network mode, where no account server is contacted.
+	accountServer := config.GetAsString(CfgOptionAccountServerKey, DefaultAccountServer)()
+	if accountServer != DefaultAccountServer {
+		AccountServer = accountServer
+		log.Infof("spn/access: using custom account server %s", accountServer)
+	}
+
 	// Initialize zones.
 	if err := InitializeZones(); err != nil {
 		return err

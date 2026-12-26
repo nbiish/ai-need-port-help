@@ -13,11 +13,15 @@ import (
 	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/link"
 	"github.com/cilium/ebpf/rlimit"
-	"golang.org/x/sys/unix"
 
 	"github.com/safing/portmaster/base/log"
 	"github.com/safing/portmaster/service/network/packet"
 )
+
+// cgroup2SuperMagic is the filesystem magic of cgroup v2 mounts. It is defined
+// locally instead of taken from x/sys/unix, which only provides it on Linux.
+// This keeps the package compilable on other platforms.
+const cgroup2SuperMagic = 0x63677270
 
 //go:generate go run github.com/cilium/ebpf/cmd/bpf2go -cc clang -cflags "-O2 -g -Wall -Werror" bpf ../programs/bandwidth.c
 
@@ -169,7 +173,7 @@ func findCgroupPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	isCgroupV2Enabled := st.Type == unix.CGROUP2_SUPER_MAGIC
+	isCgroupV2Enabled := st.Type == cgroup2SuperMagic
 	if !isCgroupV2Enabled {
 		cgroupPath = filepath.Join(cgroupPath, "unified")
 	}

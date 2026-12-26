@@ -1,10 +1,23 @@
 package account
 
 import (
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/exp/slices"
 )
+
+// allFeaturesUnlocked unlocks all features for this installation, regardless of
+// account or subscription state. It is enabled by the self-hosted network mode,
+// where no account server exists and the operator decides what to enable.
+var allFeaturesUnlocked atomic.Bool
+
+// UnlockAllFeatures enables or disables all features, regardless of account or
+// subscription state. Call it from the access module when the self-hosted
+// network mode is (de)activated.
+func UnlockAllFeatures(enable bool) {
+	allFeaturesUnlocked.Store(enable)
+}
 
 // User, Subscription and Charge states.
 const (
@@ -79,6 +92,11 @@ func (u *User) MayUsePrioritySupport() bool {
 // the given feature ID.
 // Leave feature ID empty to check without feature.
 func (u *User) MayUse(featureID FeatureID) bool {
+	// Self-hosted networks grant all features without an account.
+	if allFeaturesUnlocked.Load() {
+		return true
+	}
+
 	switch {
 	case u == nil:
 		// We need a user, obviously.

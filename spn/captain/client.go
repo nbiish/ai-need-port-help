@@ -238,8 +238,9 @@ func clientCheckAccountAndTokens(ctx *mgr.WorkerCtx) clientComponentResult {
 		return clientResultReconnect
 	}
 
-	// Check if user is logged in.
-	if user == nil || !user.IsLoggedIn() {
+	// Check if user is logged in. Not required in self-hosted network mode,
+	// where no account server exists and all features are unlocked.
+	if !access.SelfHostedMode() && (user == nil || !user.IsLoggedIn()) {
 		notifications.NotifyWarn(
 			"spn:not-logged-in",
 			"SPN Login Required",
@@ -251,8 +252,9 @@ func clientCheckAccountAndTokens(ctx *mgr.WorkerCtx) clientComponentResult {
 		return clientResultReconnect
 	}
 
-	// Check if user is eligible.
-	if !user.MayUseTheSPN() {
+	// Check if user is eligible. Always the case in self-hosted network mode;
+	// the nil check guards against users that never logged in.
+	if user != nil && !user.MayUseTheSPN() {
 		// Update user in case there was a change.
 		// Only update here if we need to - there is an update task in the access
 		// module for periodic updates.

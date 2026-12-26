@@ -15,9 +15,13 @@ import (
 	"github.com/safing/structures/dsd"
 )
 
-// Client URLs.
+// DefaultAccountServer is Safing's account server. It is used unless
+// overridden via the spn/accountServer config option, which allows pointing
+// the client at a self-hosted account server.
+const DefaultAccountServer = "https://api.account.safing.io"
+
+// Client URL paths.
 const (
-	AccountServer         = "https://api.account.safing.io"
 	LoginPath             = "/api/v1/authenticate"
 	UserProfilePath       = "/api/v1/user/profile"
 	TokenRequestSetupPath = "/api/v1/token/request/setup" //nolint:gosec
@@ -27,6 +31,11 @@ const (
 	defaultDataFormat     = dsd.CBOR
 	defaultRequestTimeout = 30 * time.Second
 )
+
+// AccountServer is the account server URL currently in use. It defaults to
+// DefaultAccountServer and is overridden by applySelfHostedConfig when the
+// spn/accountServer config option is set.
+var AccountServer = DefaultAccountServer
 
 var (
 	accountClient     = &http.Client{}
